@@ -4,6 +4,8 @@
 
 #嘉立创EDA AI生态热身赛
 
+[下载 51 秒功能演示（MP4）](https://github.com/Huangtangtangtangtang/pcb-assembly-diff/releases/tag/v0.1.0)
+
 ## 快速运行
 
 需要 Python 3.10 或以上，无需安装第三方 Python 包。在此目录打开 PowerShell。
