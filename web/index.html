@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PCB 改版贴片差异检查</title>
+  <link rel="stylesheet" href="review.css">
+  <script defer src="review.js"></script>
+</head>
+<body>
+  <header><div class="shell brand"><span class="mark" aria-hidden="true">▦</span><strong>PCB 改版贴片差异检查</strong><span class="local">本地运行</span></div></header>
+  <main class="shell">
+    <section class="intro">
+      <div><h1>贴片差异工作台</h1><p>比较改版前后的 BOM 与贴片坐标，生成送厂前的复核清单。</p></div>
+      <div class="intro-actions"><button id="sample" type="button">运行内置示例</button><button id="selfcheck" type="button">同版自检</button></div>
+    </section>
+    <form id="inputs" class="panel">
+      <div class="section-head"><h2>比较资料</h2>
+        <label class="mode">输入方式 <select id="mode"><option value="files">BOM 与坐标 CSV</option><option value="projects">嘉立创 EDA 工程</option></select></label>
+      </div>
+      <div class="versions" id="files">
+        <fieldset><legend>旧版</legend><label>BOM <input id="old-bom" type="file" accept=".csv,.tsv,.txt" required></label><label>贴片坐标 <input id="old-pnp" type="file" accept=".csv,.tsv,.txt" required></label></fieldset>
+        <fieldset><legend>新版</legend><label>BOM <input id="new-bom" type="file" accept=".csv,.tsv,.txt" required></label><label>贴片坐标 <input id="new-pnp" type="file" accept=".csv,.tsv,.txt" required></label></fieldset>
+      </div>
+      <div class="versions" id="projects" hidden>
+        <fieldset disabled><legend>旧版</legend><label>工程副本路径 <input id="old-path" placeholder="D:/pcb/rev-a/board.eprj3" required></label><label>PCB 名称或 UUID <input id="old-board" placeholder="单板工程可留空"></label></fieldset>
+        <fieldset disabled><legend>新版</legend><label>工程副本路径 <input id="new-path" placeholder="D:/pcb/rev-b/board.eprj3" required></label><label>PCB 名称或 UUID <input id="new-board" placeholder="单板工程可留空"></label></fieldset>
+      </div>
+      <p id="input-help" class="note">两版请使用相同的导出模板和坐标原点。</p>
+      <div class="actions"><label>单轴容差 (mm) <input id="xy" type="number" min="0" step="any" value="0.05" required></label><label>角度容差 (°) <input id="angle" type="number" min="0" step="any" value="1" required></label><button class="primary" id="run">开始比较</button></div>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="results" hidden>
+      <div class="section-head"><div><h2>比较结果</h2><p id="source" class="note"></p></div><div class="export-actions"><button id="download">下载 JSON</button><button id="download-html">导出审计报告</button></div></div>
+      <div id="metrics" class="metrics"></div>
+      <details id="audit-panel" class="panel audit"><summary>运行记录与输入校验</summary><dl id="audit"></dl></details>
+      <div class="review-grid">
+        <section class="panel"><div class="section-head"><h2>差异明细</h2><span id="filtered" class="note"></span></div>
+          <div class="filters"><label>位号 <input id="query" type="search" placeholder="例如 C1"></label><label>差异类型 <select id="category"></select></label></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">位号</th><th scope="col">字段</th><th scope="col">旧值</th><th scope="col">新值</th><th scope="col">复核</th><th scope="col">备注</th></tr></thead><tbody id="rows"></tbody></table></div>
+        </section>
+        <section class="panel map"><div class="section-head"><h2>贴片坐标</h2><label>板面 <select id="side"><option value="all">全部</option><option value="Top">顶面</option><option value="Bottom">底面</option></select></label></div>
+          <canvas id="map" aria-label="两个版本的贴片坐标分布图"></canvas>
+          <div class="map-key"><span><i></i>旧版</span><span><i></i>新版</span></div>
+          <p id="position" aria-live="polite"></p><p class="note">共用坐标基准。底面按原坐标显示，单位 mm。</p>
+        </section>
+      </div>
+      <section class="panel reviews"><h2>BOM 与坐标交叉复核</h2><div class="review-groups" id="reviews"></div><p class="note">缺项需结合不贴装器件、通孔和定位点核对。极性、DRC 与可制造性需独立检查。</p></section>
+    </section>
+    <footer><a href="https://oshwhub.com/activities/ai-hardware-tool-ecosystem">#嘉立创EDA AI生态热身赛</a><span class="version">v0.2.0</span></footer>
+  </main>
+</body>
+</html>

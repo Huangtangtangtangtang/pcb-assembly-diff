@@ -197,6 +197,27 @@ def nonnegative(text):
     return value
 
 
+def build_report(old, new, xy_tolerance, angle_tolerance):
+    old_bom, old_pnp = old
+    new_bom, new_pnp = new
+    findings = compare(old_bom, new_bom, old_pnp, new_pnp, xy_tolerance, angle_tolerance)
+    old_missing, new_missing = review_missing(*old), review_missing(*new)
+    return {
+        "counts": {"old_bom": len(old_bom), "new_bom": len(new_bom),
+                   "old_pnp": len(old_pnp), "new_pnp": len(new_pnp)},
+        "changes": findings,
+        "cross_check": {"old": old_missing, "new": new_missing, "new_only": {
+            key: sorted(set(new_missing[key]) - set(old_missing[key])) for key in new_missing
+        }},
+    }
+
+
+def project_revision(project, board, cli):
+    exports = export_project(project, board, cli)
+    return tuple(parse_table(exports[kind], f"{project.name} / {kind}", placement=kind == "pnp")
+                 for kind in ("bom", "pnp"))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="比较嘉立创 EDA 两版 PCB 的贴片交付资料")
     modes = parser.add_subparsers(dest="mode", required=True)
@@ -220,32 +241,20 @@ def main(argv=None):
         for version in ("old", "new"):
             if args.mode == "projects":
                 project = getattr(args, version)
-                exports = export_project(project, getattr(args, f"{version}_board"), args.cli)
-            pair = []
-            for kind in ("bom", "pnp"):
-                if args.mode == "projects":
-                    content, source = exports[kind], f"{project.name} / {kind}"
-                else:
-                    source = getattr(args, f"{version}_{kind}")
-                    content = decode_table(source.read_bytes())
-                pair.append(parse_table(content, source, placement=kind == "pnp"))
-            revisions.append(pair)
-        (old_bom, old_pnp), (new_bom, new_pnp) = revisions
-        findings = compare(old_bom, new_bom, old_pnp, new_pnp, args.xy_tolerance, args.angle_tolerance)
-        old_missing, new_missing = (review_missing(*pair) for pair in revisions)
-        added_review = {
-            key: sorted(set(new_missing[key]) - set(old_missing[key])) for key in new_missing
-        }
-        report = {
-            "counts": {"old_bom": len(old_bom), "new_bom": len(new_bom),
-                       "old_pnp": len(old_pnp), "new_pnp": len(new_pnp)},
-            "changes": findings,
-            "cross_check": {"old": old_missing, "new": new_missing, "new_only": added_review},
-        }
+                revisions.append(project_revision(project, getattr(args, f"{version}_board"), args.cli))
+            else:
+                paths = [getattr(args, f"{version}_{kind}") for kind in ("bom", "pnp")]
+                revisions.append(tuple(parse_table(decode_table(path.read_bytes()), path, placement=index == 1)
+                                       for index, path in enumerate(paths)))
+        report = build_report(*revisions, args.xy_tolerance, args.angle_tolerance)
     except (OSError, ValueError, csv.Error, subprocess.TimeoutExpired) as error:
         print(f"检查失败 {error}", file=sys.stderr)
         return 2
 
+    findings = report["changes"]
+    old_missing, new_missing, added_review = (
+        report["cross_check"][key] for key in ("old", "new", "new_only")
+    )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
