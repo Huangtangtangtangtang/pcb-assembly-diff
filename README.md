@@ -108,3 +108,7 @@ C1 [坐标] 角度 (°) 270.0 → 0.0
 4. 展示同版自检、命令行验收表、复现命令及使用边界。发布演示视频时，在简介中原样填写本页顶部的参赛话题。
 
 [赛事官网](https://oshwhub.com/activities/ai-hardware-tool-ecosystem) · [嘉立创 EDA CLI 官方文档](https://prodocs.lceda.cn/cn/api/guide/cli.html)
+
+## 许可证
+
+本项目使用 MIT License，详见 [LICENSE](LICENSE)。
